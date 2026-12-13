@@ -49,7 +49,7 @@ jobs:
               time.sleep(1)
               with sync_playwright() as p:
                   browser = p.chromium.launch(headless=True)
-                  for width, height in ((390,844),(768,1024),(1440,900)):
+                  for width, height in ((360,800),(390,844),(430,932),(768,1024),(1440,900)):
                       page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
                       page.goto("http://127.0.0.1:8765/", wait_until="domcontentloaded")
                       assert page.locator("h1").count() == 1
@@ -69,8 +69,8 @@ jobs:
                       assert metrics["scroll"] <= width+2, f"Horizontal overflow at {width}: {metrics}"
                       assert metrics["broken"] == [], f"Broken / unlabeled images: {metrics['broken']}"
                       assert metrics["form"] == "submit.php"
-                      if width == 390:
-                          assert metrics["height"] <= 6500, f"Page too tall at 390px: {metrics['height']}px"
+                      if width <= 430:
+                          assert metrics["height"] <= 6500, f"Page too tall at {width}px: {metrics['height']}px"
                       page.screenshot(path=f"artifacts/v4-{width}.png", full_page=True)
                       print("LAYOUT PASS", width, metrics, flush=True)
                       page.close()

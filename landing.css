@@ -214,12 +214,13 @@ h1,h2,h3,p { overflow-wrap:break-word; }
  .lp-lead-panel-head h2 { font-size:23px; }
  .lp-lead-panel-head p { font-size:12px; }
  .lp-lead-icon { display:none; }
- .lp-form { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+ .lp-form { grid-template-columns:1fr; gap:8px; }
  .lp-form .lp-check,.lp-form-btn,.lp-form-note { grid-column:1/-1; }
- .lp-form input:not([type=checkbox]) { min-height:42px; }
- .lp-compare-grid { gap:10px; }
+ .lp-form input:not([type=checkbox]) { min-height:44px; }
+ .lp-food-grid > :last-child:nth-child(odd) { grid-column:1/-1; width:calc(50% - 5px); justify-self:center; }
+ .lp-compare-grid { grid-template-columns:1fr; gap:12px; }
  .lp-compare-photo { aspect-ratio:4/3; }
- .lp-compare-card figcaption { font-size:11px; padding:8px; }
+ .lp-compare-card figcaption { font-size:12px; padding:10px 12px; }
  .lp-faq { grid-template-columns:1fr; gap:7px; }
  .lp-faq-item summary { font-size:12px; padding:10px 12px; }
  .lp-bottom-inner { align-items:flex-start; flex-direction:column; gap:12px; }
@@ -232,10 +233,6 @@ h1,h2,h3,p { overflow-wrap:break-word; }
  .lp-logo { font-size:17px; }
  .lp-perk { font-size:10.5px; }
  .lp-places { gap:7px; }
- .lp-place-caption h3 { font-size:13px; }
- .lp-place-caption p { font-size:10px; }
- .lp-form { grid-template-columns:1fr; }
- .lp-form label { grid-column:1/-1; }
 }
 @media(prefers-reduced-motion:reduce) {
  html { scroll-behavior:auto; }
