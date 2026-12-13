@@ -34,6 +34,87 @@ function logError(string $dir, string $message): void
     @file_put_contents($dir . '/errors.log', date('c') . ' ' . $message . "\n", FILE_APPEND | LOCK_EX);
 }
 
+// Домен, с которого пришла заявка. Берётся из запроса, чтобы не зависеть от формы;
+// LEAD_SOURCE в .env позволяет задать значение вручную (например, на тестовом домене).
+function leadSource(string $configured = ''): string
+{
+    $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
+    $value = trim($configured) !== '' ? trim($configured) : $host;
+    $value = strtolower($value);
+    $value = preg_replace('~^https?://~', '', $value) ?? '';
+    $value = preg_replace('~^www\.~', '', $value) ?? '';
+    $value = preg_replace('~[:/?#].*$~', '', $value) ?? '';
+    $value = preg_replace('/[^a-z0-9.-]+/', '', $value) ?? '';
+    $value = trim($value, '.');
+    if ($value === '') {
+        $value = 'eda-v-tochku.ru';
+    }
+    return mb_substr($value, 0, 100);
+}
+
+function leadsCsvHeader(string $csv): array
+{
+    if (!is_file($csv)) {
+        return [];
+    }
+    $fh = @fopen($csv, 'rb');
+    if (!$fh) {
+        return [];
+    }
+    $line = fgets($fh);
+    fclose($fh);
+    if ($line === false) {
+        return [];
+    }
+    $line = preg_replace('/^\xEF\xBB\xBF/', '', $line) ?? '';
+    return str_getcsv(rtrim($line, "\r\n"), ';');
+}
+
+// Один раз добавляет колонку в существующий leads.csv, чтобы заголовок и строки не разъехались.
+function upgradeLeadsCsv(string $csv, array $oldHeader, array $newHeader): bool
+{
+    if (!is_file($csv)) {
+        return true;
+    }
+    $header = leadsCsvHeader($csv);
+    if ($header === $newHeader) {
+        return true;
+    }
+    if ($header !== $oldHeader) {
+        return false;
+    }
+    $raw = @file_get_contents($csv);
+    if ($raw === false) {
+        return false;
+    }
+    $raw = preg_replace('/^\xEF\xBB\xBF/', '', $raw) ?? '';
+    $lines = preg_split('/\r\n|\n|\r/', trim($raw));
+    if (!$lines) {
+        return false;
+    }
+    $tmp = $csv . '.tmp' . getmypid();
+    $out = @fopen($tmp, 'wb');
+    if (!$out) {
+        return false;
+    }
+    $ok = fwrite($out, "\xEF\xBB\xBF") !== false;
+    $ok = $ok && fputcsv($out, $newHeader, ';') !== false;
+    for ($i = 1, $count = count($lines); $ok && $i < $count; $i++) {
+        if (trim($lines[$i]) === '') {
+            continue;
+        }
+        $row = str_getcsv($lines[$i], ';');
+        $row = array_slice(array_pad($row, count($newHeader), ''), 0, count($newHeader));
+        $ok = fputcsv($out, $row, ';') !== false;
+    }
+    fclose($out);
+    if (!$ok || !@rename($tmp, $csv)) {
+        @unlink($tmp);
+        return false;
+    }
+    return true;
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     reply(405, ['ok' => false, 'error' => 'method_not_allowed']);
 }
@@ -119,26 +200,54 @@ foreach ($rate as $k => $times) {
 @file_put_contents($rateFile, json_encode($rate), LOCK_EX);
 
 $created = date('Y-m-d H:i:s');
+$source = leadSource($setting('LEAD_SOURCE'));
 $saved = false;
 
 // 1. Запись в файл leads.csv (UTF-8 с BOM, разделитель «;» — открывается в Excel)
 $csv = $dataDir . '/leads.csv';
-$isNew = !is_file($csv);
+$oldHeader = ['Дата', 'Компания', 'Телефон', 'Сотрудников'];
+$newHeader = array_merge($oldHeader, ['Сайт']);
+
+// Обновление старого файла и запись строки идут под одним замком,
+// иначе заголовок и строки могут разъехаться.
+$lock = @fopen($dataDir . '/leads.lock', 'c');
+$locked = $lock !== false && flock($lock, LOCK_EX);
+$upgraded = true;
+if ($locked) {
+    $upgraded = upgradeLeadsCsv($csv, $oldHeader, $newHeader);
+}
+$header = leadsCsvHeader($csv);
+$needsHeader = !$header;
+if ($needsHeader) {
+    $header = $newHeader;
+}
+$row = [$created, csvSafe($company), csvSafe($phone), $employees];
+if ($header === $newHeader) {
+    $row[] = csvSafe($source);
+}
+$row = array_slice(array_pad($row, count($header), ''), 0, count($header));
 $fh = @fopen($csv, 'ab');
 if ($fh && flock($fh, LOCK_EX)) {
-    if ($isNew) {
+    if ($needsHeader) {
         fwrite($fh, "\xEF\xBB\xBF");
-        fputcsv($fh, ['Дата', 'Компания', 'Телефон', 'Сотрудников'], ';');
+        fputcsv($fh, $header, ';');
     }
-    $saved = fputcsv($fh, [$created, csvSafe($company), csvSafe($phone), $employees], ';') !== false;
+    $saved = fputcsv($fh, $row, ';') !== false;
     fflush($fh);
     flock($fh, LOCK_UN);
 }
 if ($fh) {
     fclose($fh);
 }
+if ($locked) {
+    flock($lock, LOCK_UN);
+    fclose($lock);
+}
 if (!$saved) {
     logError($dataDir, 'cannot write leads.csv');
+}
+if (!$upgraded) {
+    logError($dataDir, 'leads.csv header is unknown, source column was not added');
 }
 
 // 2. Отправка в группу MAX (обычным текстом, без разметки)
@@ -148,6 +257,7 @@ $chatId = $setting('MAX_CHAT_ID');
 if ($token !== '' && $chatId !== '' && function_exists('curl_init')) {
     $base = rtrim($setting('MAX_API_BASE', 'https://platform-api2.max.ru'), '/');
     $text = "Новая заявка с сайта\n"
+        . "Сайт: {$source}\n"
         . "Компания: {$company}\n"
         . "Телефон: {$phone}\n"
         . 'Сотрудников: ' . ($employees !== '' ? $employees : 'не указано') . "\n"
