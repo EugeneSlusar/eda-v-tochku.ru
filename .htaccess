@@ -1,0 +1,7 @@
+# Статический сайт: HTML, CSS и картинки должны обновляться сразу,
+# иначе телефон может показывать старую версию из кеша.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|css|js|webp|jpg|jpeg|png|svg|ico)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+</IfModule>

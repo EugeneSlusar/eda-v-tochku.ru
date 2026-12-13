@@ -13,7 +13,11 @@
 
 - Изменения — в ветках `landing/<задача>` и через PR. После успешных проверок PR сливается в `main` сразу, без запроса (решение владельца 13.12.2026).
 - Секреты и персональные данные в репозиторий не коммитить.
-- Структура на сервере: репозиторий лежит в `~/eda-v-tochku.ru`, а веб-корень сайта — `~/eda-v-tochku.ru/public_html`. После обновления репозитория деплой копирует `index.html`, `landing.css`, `favicon.png`, `robots.txt`, `submit.php` и папку `images/` в `public_html` (папку можно переопределить секретом `PUBLISH_DIR`).
+- Структура на сервере: репозиторий лежит в `~/eda-v-tochku.ru`, а веб-корень сайта — `~/eda-v-tochku.ru/public_html`. После обновления репозитория деплой копирует `.htaccess`, `index.html`, `privacy.html`, `requisites.html`, `landing.css`, `favicon.png`, `robots.txt`, `submit.php` и папку `images/` в `public_html` (папку можно переопределить секретом `PUBLISH_DIR`).
+
+## Кеш
+
+`.htaccess` отдаёт HTML, CSS и картинки с `Cache-Control: no-cache, must-revalidate`, чтобы телефон не показывал старую версию. Ссылки на `landing.css`, логотип и hero содержат `?v=...`; при их изменении обновляйте версию в `index.html`, `privacy.html` и `requisites.html`.
 
 ## Форма заявки
 
