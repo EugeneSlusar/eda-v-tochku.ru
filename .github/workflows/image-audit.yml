@@ -37,7 +37,7 @@ jobs:
           css = Path("landing.css").read_text(encoding="utf-8")
           required = ("id=\"top\"", "id=\"inside\"", "id=\"benefits\"",
                       "id=\"how\"", "id=\"placement\"", "id=\"faq\"",
-                      "id=\"lead\"", 'action="submit.php"', 'name="website"', 'name="consent"')
+                      "id=\"lead\"", 'action="submit.php"', 'name="fax"', 'name="consent"')
           for element in required:
               assert element in html, f"v4 missing {element}"
           assert "--lp-orange:" in css
@@ -54,7 +54,8 @@ jobs:
                       page.goto("http://127.0.0.1:8765/", wait_until="domcontentloaded")
                       assert page.locator("h1").count() == 1
                       assert page.locator("form#lead-form").count() == 1
-                      assert page.locator("form#lead-form input[name='company']").count() == 1
+                      assert page.locator("form#lead-form input[name='name']").count() == 1
+                      assert page.locator("form#lead-form input[name='phone']").count() == 1
                       for photo in page.locator("img").all():
                           photo.scroll_into_view_if_needed(timeout=10000)
                           photo.evaluate("(node) => node.decode()", timeout=10000)

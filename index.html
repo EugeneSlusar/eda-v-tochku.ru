@@ -101,10 +101,9 @@
           <aside class="lp-lead-panel" id="lead">
             <div class="lp-lead-panel-head"><span class="lp-lead-icon"><svg aria-hidden="true" class="" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2M9 10h6m-6 4h6"/></svg></span><h2>Оставьте заявку</h2><p>Расскажем об условиях и подберём размещение для вашей компании.</p></div>
             <form class="lp-form" id="lead-form" action="submit.php" method="post" novalidate>
-              <label>Компания<input name="company" type="text" autocomplete="organization" maxlength="150" placeholder="Название компании" required></label>
+              <label>Имя<input name="name" type="text" autocomplete="name" maxlength="150" placeholder="Как к вам обращаться" required></label>
               <label>Телефон<input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" placeholder="+7 (___) ___-__-__" required></label>
-              <label>Количество сотрудников<input name="employees" type="number" min="1" max="99999" inputmode="numeric" placeholder="Например, 50"></label>
-              <div class="lp-hp" aria-hidden="true"><label>Сайт<input type="text" name="website" autocomplete="off" tabindex="-1"></label></div>
+              <div class="lp-hp" aria-hidden="true"><label>Факс<input type="text" name="fax" autocomplete="off" tabindex="-1"></label></div>
               <label class="lp-check"><input name="consent" type="checkbox" value="1" required><span>Согласен на обработку персональных данных в соответствии с <a href="privacy.html" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>
               <button type="submit" class="lp-btn lp-form-btn">Отправить заявку <svg aria-hidden="true" class="" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
               <p class="lp-form-note" id="lead-status" aria-live="polite" role="status"></p>
@@ -166,13 +165,13 @@
     var button = form.querySelector('button');
     form.addEventListener('submit', function (event) {
       event.preventDefault();
-      var company = form.elements.company.value.trim();
+      var personName = form.elements['name'].value.trim();
       var phone = form.elements.phone.value.replace(/\D/g, '');
       function say(text, kind) {
         status.textContent = text;
         status.className = 'lp-form-note' + (kind ? ' is-' + kind : '');
       }
-      if (!company) { say('Укажите название компании.', 'error'); form.elements.company.focus(); return; }
+      if (!personName) { say('Укажите имя.', 'error'); form.elements['name'].focus(); return; }
       if (phone.length < 10) { say('Укажите телефон полностью, с кодом города.', 'error'); form.elements.phone.focus(); return; }
       if (!form.elements.consent.checked) { say('Подтвердите согласие на обработку данных.', 'error'); form.elements.consent.focus(); return; }
       button.disabled = true;
