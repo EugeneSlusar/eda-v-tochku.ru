@@ -33,7 +33,7 @@
 
 ## 2. Ветки и работа с Git
 - `main` — боевая, пуш запускает деплой. Ветка по умолчанию на GitHub, судя по клону, `landing/standalone` (там старая версия): желательно переключить default на `main` в настройках репозитория (Settings → Branches) или говорить новой сессии «работай от `main`».
-- Новые правки идут в `landing/<задача>`. Владелец сливает сам или просит Claude («слей»).
+- Новые правки идут в `landing/<задача>`. После успешных проверок PR сливается в `main` сразу, без запроса (решение владельца 13.12.2026).
 - Ветки, полностью вошедшие в `main` (можно удалить): `landing/commercial-offer-content`, `landing/publish-to-public-html`, `landing/infographic-images`, `landing/lead-form`, `landing/chat-id-diagnostics`, `landing/illustrations-v2-issue-1`, `landing/issue-1-v3-layout`, `landing/handoff-docs`, `landing/standalone`, а также служебная `claude/test-request-illustrations-xhhiht` (совпадает с `main`).
 - Три ветки намеренно НЕ слиты и сохранены как архив (ничего не потеряно), в `main` их сливать не нужно:
   - `landing/layout-v3` — моя прежняя раскладка блоков с картинками, заменена раскладкой из PR №4 (конфликты в `index.html` и `landing.css`).
