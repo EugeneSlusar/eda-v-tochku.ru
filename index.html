@@ -103,11 +103,16 @@
             <form class="lp-form" id="lead-form" action="submit.php" method="post" novalidate>
               <label>Имя<input name="name" type="text" autocomplete="name" maxlength="150" placeholder="Как к вам обращаться" required></label>
               <label>Телефон<input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" placeholder="+7 (___) ___-__-__" required></label>
-              <div class="lp-hp" aria-hidden="true"><label>Факс<input type="text" name="fax" autocomplete="off" tabindex="-1"></label></div>
               <label class="lp-check"><input name="consent" type="checkbox" value="1" required><span>Согласен на обработку персональных данных в соответствии с <a href="privacy.html" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>
               <button type="submit" class="lp-btn lp-form-btn">Отправить заявку <svg aria-hidden="true" class="" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
               <p class="lp-form-note" id="lead-status" aria-live="polite" role="status"></p>
             </form>
+            <div class="lp-form-success" id="lead-success" hidden tabindex="-1" role="status" aria-live="polite">
+              <span class="lp-form-success-icon" aria-hidden="true">✓</span>
+              <strong>Заявка отправлена</strong>
+              <p>Спасибо! Мы свяжемся с вами в рабочее время.</p>
+              <button type="button" class="lp-btn lp-form-again" id="lead-again">Отправить ещё</button>
+            </div>
           </aside>
         </div>
       </div>
@@ -162,6 +167,8 @@
   (function () {
     var form = document.getElementById('lead-form');
     var status = document.getElementById('lead-status');
+    var success = document.getElementById('lead-success');
+    var again = document.getElementById('lead-again');
     var button = form.querySelector('button');
     form.addEventListener('submit', function (event) {
       event.preventDefault();
@@ -181,7 +188,10 @@
         .then(function (result) {
           if (result.ok) {
             form.reset();
-            say('Спасибо! Заявка отправлена. Свяжемся с вами в рабочее время.', 'ok');
+            form.hidden = true;
+            success.hidden = false;
+            success.focus();
+            success.scrollIntoView({block: 'center'});
             if (window.ym) { ym(114285895, 'reachGoal', 'lead_sent'); }
           } else {
             say(result.data && result.data.errors ? 'Проверьте поля формы.' : 'Не удалось отправить заявку. Попробуйте позже.', 'error');
@@ -189,6 +199,12 @@
         })
         .catch(function () { say('Не удалось отправить заявку. Попробуйте позже.', 'error'); })
         .then(function () { button.disabled = false; });
+    });
+    again.addEventListener('click', function () {
+      success.hidden = true;
+      form.hidden = false;
+      say('', '');
+      form.elements['name'].focus();
     });
   })();
   </script>

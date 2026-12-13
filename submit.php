@@ -149,12 +149,6 @@ if (!is_dir($dataDir) && !@mkdir($dataDir, 0750, true) && !is_dir($dataDir)) {
     reply(500, ['ok' => false, 'error' => 'storage_unavailable']);
 }
 
-// Ловушка для ботов: поле скрыто от людей. Делаем вид, что всё хорошо.
-// website — старое имя поля, оставлено для страниц, открытых до обновления.
-if (clean((string)($_POST['fax'] ?? $_POST['website'] ?? ''), 200) !== '') {
-    reply(200, ['ok' => true]);
-}
-
 $name      = clean((string)($_POST['name'] ?? $_POST['company'] ?? ''), 150);
 $phone     = clean((string)($_POST['phone'] ?? ''), 30);
 $employees = clean((string)($_POST['employees'] ?? ''), 10);
