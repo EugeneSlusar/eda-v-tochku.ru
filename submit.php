@@ -71,7 +71,7 @@ function leadsCsvHeader(string $csv): array
 }
 
 // Один раз добавляет колонку в существующий leads.csv, чтобы заголовок и строки не разъехались.
-function upgradeLeadsCsv(string $csv, array $oldHeader, array $newHeader): bool
+function upgradeLeadsCsv(string $csv, array $oldHeaders, array $newHeader): bool
 {
     if (!is_file($csv)) {
         return true;
@@ -80,7 +80,7 @@ function upgradeLeadsCsv(string $csv, array $oldHeader, array $newHeader): bool
     if ($header === $newHeader) {
         return true;
     }
-    if ($header !== $oldHeader) {
+    if (!in_array($header, $oldHeaders, true)) {
         return false;
     }
     $raw = @file_get_contents($csv);
@@ -150,19 +150,20 @@ if (!is_dir($dataDir) && !@mkdir($dataDir, 0750, true) && !is_dir($dataDir)) {
 }
 
 // Ловушка для ботов: поле скрыто от людей. Делаем вид, что всё хорошо.
-if (clean((string)($_POST['website'] ?? ''), 200) !== '') {
+// website — старое имя поля, оставлено для страниц, открытых до обновления.
+if (clean((string)($_POST['fax'] ?? $_POST['website'] ?? ''), 200) !== '') {
     reply(200, ['ok' => true]);
 }
 
-$company   = clean((string)($_POST['company'] ?? ''), 150);
+$name      = clean((string)($_POST['name'] ?? $_POST['company'] ?? ''), 150);
 $phone     = clean((string)($_POST['phone'] ?? ''), 30);
 $employees = clean((string)($_POST['employees'] ?? ''), 10);
 $consent   = ($_POST['consent'] ?? '') !== '';
 
 $digits = preg_replace('/\D+/', '', $phone) ?? '';
 $errors = [];
-if ($company === '') {
-    $errors['company'] = 'Укажите компанию';
+if ($name === '') {
+    $errors['name'] = 'Укажите имя';
 }
 if (strlen($digits) < 10 || strlen($digits) > 15) {
     $errors['phone'] = 'Укажите телефон';
@@ -205,8 +206,11 @@ $saved = false;
 
 // 1. Запись в файл leads.csv (UTF-8 с BOM, разделитель «;» — открывается в Excel)
 $csv = $dataDir . '/leads.csv';
-$oldHeader = ['Дата', 'Компания', 'Телефон', 'Сотрудников'];
-$newHeader = array_merge($oldHeader, ['Сайт']);
+$oldHeaders = [
+    ['Дата', 'Компания', 'Телефон', 'Сотрудников'],
+    ['Дата', 'Компания', 'Телефон', 'Сотрудников', 'Сайт'],
+];
+$newHeader = ['Дата', 'Имя', 'Телефон', 'Сотрудников', 'Сайт'];
 
 // Обновление старого файла и запись строки идут под одним замком,
 // иначе заголовок и строки могут разъехаться.
@@ -214,18 +218,26 @@ $lock = @fopen($dataDir . '/leads.lock', 'c');
 $locked = $lock !== false && flock($lock, LOCK_EX);
 $upgraded = true;
 if ($locked) {
-    $upgraded = upgradeLeadsCsv($csv, $oldHeader, $newHeader);
+    $upgraded = upgradeLeadsCsv($csv, $oldHeaders, $newHeader);
 }
 $header = leadsCsvHeader($csv);
 $needsHeader = !$header;
 if ($needsHeader) {
     $header = $newHeader;
 }
-$row = [$created, csvSafe($company), csvSafe($phone), $employees];
-if ($header === $newHeader) {
-    $row[] = csvSafe($source);
+// Значения по названиям колонок: строка подходит и к старому файлу, и к новому.
+$values = [
+    'Дата' => $created,
+    'Имя' => csvSafe($name),
+    'Компания' => csvSafe($name),
+    'Телефон' => csvSafe($phone),
+    'Сотрудников' => $employees,
+    'Сайт' => csvSafe($source),
+];
+$row = [];
+foreach ($header as $column) {
+    $row[] = array_key_exists($column, $values) ? $values[$column] : '';
 }
-$row = array_slice(array_pad($row, count($header), ''), 0, count($header));
 $fh = @fopen($csv, 'ab');
 if ($fh && flock($fh, LOCK_EX)) {
     if ($needsHeader) {
@@ -258,10 +270,12 @@ if ($token !== '' && $chatId !== '' && function_exists('curl_init')) {
     $base = rtrim($setting('MAX_API_BASE', 'https://platform-api2.max.ru'), '/');
     $text = "Новая заявка с сайта\n"
         . "Сайт: {$source}\n"
-        . "Компания: {$company}\n"
-        . "Телефон: {$phone}\n"
-        . 'Сотрудников: ' . ($employees !== '' ? $employees : 'не указано') . "\n"
-        . "Время: {$created}";
+        . "Имя: {$name}\n"
+        . "Телефон: {$phone}\n";
+    if ($employees !== '') {
+        $text .= "Сотрудников: {$employees}\n";
+    }
+    $text .= "Время: {$created}";
     $ch = curl_init($base . '/messages?chat_id=' . rawurlencode($chatId));
     $opts = [
         CURLOPT_POST           => true,

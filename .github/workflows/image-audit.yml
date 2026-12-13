@@ -37,7 +37,7 @@ jobs:
           css = Path("landing.css").read_text(encoding="utf-8")
           required = ("id=\"top\"", "id=\"inside\"", "id=\"benefits\"",
                       "id=\"how\"", "id=\"placement\"", "id=\"faq\"",
-                      "id=\"lead\"", 'action="submit.php"', 'name="website"', 'name="consent"')
+                      "id=\"lead\"", 'action="submit.php"', 'name="fax"', 'name="consent"')
           for element in required:
               assert element in html, f"v4 missing {element}"
           assert "--lp-orange:" in css
