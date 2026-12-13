@@ -37,7 +37,7 @@ jobs:
           css = Path("landing.css").read_text(encoding="utf-8")
           required = ("id=\"top\"", "id=\"inside\"", "id=\"benefits\"",
                       "id=\"how\"", "id=\"placement\"", "id=\"faq\"",
-                      "id=\"lead\"", 'action="submit.php"', 'name="fax"', 'name="consent"')
+                      "id=\"lead\"", 'action="submit.php"', 'id="lead-success"', 'name="consent"')
           for element in required:
               assert element in html, f"v4 missing {element}"
           assert "--lp-orange:" in css
@@ -74,6 +74,21 @@ jobs:
                       page.screenshot(path=f"artifacts/v4-{width}.png", full_page=True)
                       print("LAYOUT PASS", width, metrics, flush=True)
                       page.close()
+
+                  # После успешной отправки форма скрывается и показывается подтверждение.
+                  page = browser.new_page(viewport={"width": 390, "height": 844})
+                  page.route("**/submit.php", lambda route: route.fulfill(status=200, content_type="application/json", body='{"ok":true}'))
+                  page.goto("http://127.0.0.1:8765/", wait_until="domcontentloaded")
+                  page.fill("form#lead-form input[name='name']", "Тест")
+                  page.fill("form#lead-form input[name='phone']", "+7 999 123-45-67")
+                  page.check("form#lead-form input[name='consent']")
+                  page.click("form#lead-form button[type='submit']")
+                  page.wait_for_selector("#lead-success:not([hidden])", timeout=5000)
+                  assert page.locator("#lead-form").is_hidden(), "form must be hidden after success"
+                  assert "Заявка отправлена" in page.locator("#lead-success").inner_text()
+                  page.screenshot(path="artifacts/v4-success.png", full_page=True)
+                  print("SUCCESS STATE PASS", flush=True)
+                  page.close()
                   browser.close()
           finally:
               server.terminate()
