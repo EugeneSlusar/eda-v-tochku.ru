@@ -54,7 +54,8 @@ jobs:
                       page.goto("http://127.0.0.1:8765/", wait_until="domcontentloaded")
                       assert page.locator("h1").count() == 1
                       assert page.locator("form#lead-form").count() == 1
-                      assert page.locator("form#lead-form input[name='company']").count() == 1
+                      assert page.locator("form#lead-form input[name='name']").count() == 1
+                      assert page.locator("form#lead-form input[name='phone']").count() == 1
                       for photo in page.locator("img").all():
                           photo.scroll_into_view_if_needed(timeout=10000)
                           photo.evaluate("(node) => node.decode()", timeout=10000)
